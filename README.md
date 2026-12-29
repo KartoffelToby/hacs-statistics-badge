@@ -20,6 +20,20 @@ This is a little nodejs rest api that will return a badge for GitHub of active i
     npm start
 ```
 
+## Contact form of better-thermostat.org
+
+The same server mails what the form at https://better-thermostat.org/contact/ sends. It is off until all three settings are there:
+
+| Setting | Holds |
+|---|---|
+| `SMTP_URL` | The mail server with its login, such as `smtps://user:password@mail.example.org:465`. Write special characters in the password URL-encoded, `@` as `%40`. |
+| `CONTACT_FROM` | The address the mails are sent from. The mail server has to accept it. |
+| `CONTACT_TO` | The address that receives them. |
+
+With docker compose, write them into a file `.env` beside `docker-compose.yml`. Git and the image leave that file out.
+
+The server takes the form from that website only, stores nothing, logs neither address nor message and sends at most 20 messages an hour.
+
 ## Usage
 
 ### Example

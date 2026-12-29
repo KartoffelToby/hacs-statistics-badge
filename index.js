@@ -1,31 +1,29 @@
-const express = require('express');
-const apicache = require('apicache');
-const app = express()
-const port = 3000
+const nodemailer = require('nodemailer');
+const { createApp } = require('./app');
 
-let cache = apicache.options({
-  headers: {
-    'cache-control': 'no-cache',
-    'Content-Type': 'image/svg+xml'
-  },
-}).middleware
+const port = 3000;
+const settings = ['SMTP_URL', 'CONTACT_FROM', 'CONTACT_TO'];
 
-app.get('/badge/:name',cache('1 day'),async(req,res) => {
-    const data = await fetch('https://analytics.home-assistant.io/custom_integrations.json');
-    const custom_integrations = await data.json();
-    const badgeData = await fetch(`https://img.shields.io/badge/Active_installations-${custom_integrations[req.params.name].total}-2ea44f?style=for-the-badge`);
-    const badge = await badgeData.text();
-    const headers = {
-        'Content-Type': 'image/svg+xml'
-    }
-    res.writeHead(200, headers);
-    res.end(badge);
+/** The contact form is on when all of its settings are there, and off when there is none. */
+function contactFromEnvironment(environment) {
+  const missing = settings.filter((name) => !environment[name]);
+  if (missing.length === settings.length) return undefined;
+  if (missing.length > 0) throw new Error(`The contact form also needs ${missing.join(' and ')}.`);
+  const mailer = nodemailer.createTransport({
+    url: environment.SMTP_URL,
+    requireTLS: true,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
+  return {
+    from: environment.CONTACT_FROM,
+    to: environment.CONTACT_TO,
+    send: (mail) => mailer.sendMail(mail),
+  };
+}
+
+const contact = contactFromEnvironment(process.env);
+createApp({ contact }).listen(port, () => {
+  console.log(`Listening at http://localhost:${port}, contact form ${contact ? 'on' : 'off'}`);
 });
-
-app.get('**', (req, res) => {
-  res.send('-')
-})
-
-app.listen(port, () => {
-  console.log(`Example app listening at http://localhost:${port}`)
-})
